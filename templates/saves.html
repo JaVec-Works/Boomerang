@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Boomerang — {{ game.name }}</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .container { max-width: 800px; margin: 0 auto; width: 100%; flex: 1; }
+
+        .nav-back {
+            display: inline-block;
+            margin-bottom: 1.5rem;
+            color: #64748b;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+        .nav-back:hover { color: #e2e8f0; }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .header h1 { font-size: 1.4rem; font-weight: 600; }
+        .header .tagline { font-size: 0.8rem; color: #475569; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .status-pill.on { background: #064e3b; color: #6ee7b7; }
+        .status-pill.off { background: #450a0a; color: #fca5a5; }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-pill.on .status-dot { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .card {
+            background: #1a1f2e;
+            border: 1px solid #2a3040;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card h2 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .card-header h2 { margin: 0; }
+
+        .save-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.8rem 0;
+            border-bottom: 1px solid #2a3040;
+        }
+        .save-row:last-child { border-bottom: none; }
+        .save-info { flex: 1; min-width: 0; }
+        .save-name { font-weight: 500; font-size: 0.95rem; }
+        .save-meta { font-size: 0.8rem; color: #64748b; margin-top: 0.2rem; }
+        .save-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-restore { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+        .btn-restore:hover { background: #334155; color: #e2e8f0; }
+        .btn-restore-latest { background: #065f46; color: #6ee7b7; }
+        .btn-restore-latest:hover { background: #047857; }
+        .btn-remove { background: transparent; color: #64748b; border: 1px solid #334155; padding: 0.3rem 0.5rem; font-size: 1rem; line-height: 1; }
+        .btn-remove:hover { background: #7f1d1d; color: #fca5a5; border-color: #7f1d1d; }
+        .btn-delete { background: transparent; color: #64748b; border: none; padding: 0.2rem 0.4rem; font-size: 1rem; line-height: 1; cursor: pointer; }
+        .btn-delete:hover { color: #fca5a5; }
+
+        .add-form {
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            background: #0f1117;
+            border-radius: 8px;
+            border: 1px solid #2a3040;
+        }
+        .add-form input {
+            width: 100%;
+            padding: 0.5rem;
+            background: #1a1f2e;
+            border: 1px solid #2a3040;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-family: monospace;
+            font-size: 0.85rem;
+        }
+        .add-form input:focus { outline: none; border-color: #2563eb; }
+        .add-form .form-actions { margin-top: 0.5rem; display: flex; gap: 0.5rem; }
+
+        .backup-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.5rem 0;
+            font-size: 0.85rem;
+            border-bottom: 1px solid #1e2535;
+        }
+        .backup-item:last-child { border-bottom: none; }
+        .backup-item .name { color: #94a3b8; font-family: monospace; font-size: 0.8rem; }
+        .backup-item .size { color: #475569; font-size: 0.75rem; margin-left: 0.5rem; }
+        .backup-item .item-actions { display: flex; align-items: center; gap: 0.3rem; }
+
+        .orphan-section {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #2a3040;
+        }
+        .orphan-section h3 {
+            font-size: 0.8rem;
+            color: #f59e0b;
+            margin-bottom: 0.5rem;
+        }
+
+        .settings-grid { display: grid; gap: 1rem; }
+        .field label {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 0.3rem;
+            cursor: help;
+        }
+        .field input {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: #0f1117;
+            border: 1px solid #2a3040;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            font-family: monospace;
+        }
+        .field input:focus { outline: none; border-color: #2563eb; }
+        .settings-footer {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .settings-msg { font-size: 0.8rem; color: #6ee7b7; }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.75rem;
+            color: #475569;
+            padding-bottom: 1rem;
+        }
+        footer a { color: #64748b; text-decoration: none; }
+        footer a:hover { color: #94a3b8; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <a href="/" class="nav-back">&larr; Back to Games</a>
+
+    <div class="header">
+        <div>
+            <h1>{{ game.name }}</h1>
+            <div class="tagline">sits idle, catches every save</div>
+        </div>
+        <span class="status-pill {{ 'on' if state.watching else 'off' }}" style="margin-left:auto;" title="File watcher is {{ 'active' if state.watching else 'stopped' }}">
+            <span class="status-dot"></span>
+            {{ 'Monitoring' if state.watching else 'Standby' }}
+        </span>
+    </div>
+
+    <!-- Save Files -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Save Files</h2>
+            <button class="btn btn-primary" onclick="showAddForm()" style="padding:0.3rem 0.7rem;">+ Add</button>
+        </div>
+
+        <div id="add_form" class="add-form" style="display:none;">
+            <input id="new_path" type="text" placeholder="Paste full path to save file...">
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="addSave()">Add</button>
+                <button class="btn btn-restore" onclick="hideAddForm()">Cancel</button>
+            </div>
+        </div>
+
+        {% for sf in game.saves %}
+        <div class="save-row">
+            <div class="save-info">
+                <div class="save-name">{{ sf.replace('\\', '/').split('/')[-1] }}</div>
+                <div class="save-meta">
+                    {{ backups[sf] | length }}/{{ game.max_backups }} backups
+                    {% if state.last_backup.get(sf) %}
+                        &middot; last: {{ state.last_backup[sf] }}
+                    {% else %}
+                        &middot; no backup yet
+                    {% endif %}
+                </div>
+            </div>
+            <div class="save-actions">
+                <button class="btn btn-remove" onclick="removeSave('{{ sf }}')" title="Stop watching this file">&times;</button>
+                <button class="btn btn-primary" onclick="backup({{ loop.index0 }})" title="Create a backup immediately">Backup Now</button>
+                {% if backups[sf] | length > 0 %}
+                <button class="btn btn-restore-latest" onclick="restoreLatest('{{ sf }}')" title="Overwrite current save with the most recent backup">Restore Latest</button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if game.saves | length == 0 %}
+        <div style="color: #475569; font-size: 0.9rem; text-align: center; padding: 1rem;">
+            No save files added yet. Click "+ Add" to add one.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Recent Backups -->
+    <div class="card">
+        <h2>Recent Backups</h2>
+        {% for sf, files in backups.items() %}
+        <div style="margin-bottom: 1rem;">
+            <div style="font-size: 0.8rem; color: #64748b; margin-bottom: 0.5rem;">
+                {{ sf.replace('\\', '/').split('/')[-1] }}
+            </div>
+            {% if files | length == 0 %}
+            <div style="color: #475569; font-size: 0.85rem;">No backups yet.</div>
+            {% else %}
+            {% for f in files[-5:] | reverse %}
+            <div class="backup-item">
+                <span>
+                    <span class="name">{{ f.name }}</span>
+                    <span class="size">{{ (f.stat().st_size / 1024) | round(1) }} KB</span>
+                </span>
+                <span class="item-actions">
+                    <button class="btn btn-restore" onclick="restore('{{ f.name }}', '{{ sf }}')" title="Overwrite current save with this backup">Restore</button>
+                    <button class="btn btn-delete" onclick="deleteBackup('{{ f.name }}')" title="Permanently delete this backup">&times;</button>
+                </span>
+            </div>
+            {% endfor %}
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if orphans | length > 0 %}
+        <div class="orphan-section">
+            <h3>Orphaned Backups (no longer matching a watched file)</h3>
+            {% for f in orphans %}
+            <div class="backup-item">
+                <span>
+                    <span class="name">{{ f.name }}</span>
+                    <span class="size">{{ (f.stat().st_size / 1024) | round(1) }} KB</span>
+                </span>
+                <span class="item-actions">
+                    <button class="btn btn-delete" onclick="deleteBackup('{{ f.name }}')" title="Permanently delete this backup">&times;</button>
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Per-Game Settings -->
+    <div class="card">
+        <h2>Settings ({{ game.name }})</h2>
+        <div class="settings-grid" style="display:grid; grid-template-columns: 1fr 1fr; gap:1rem;">
+            <div class="field">
+                <label title="Maximum number of backup copies to keep for each save file. Oldest are deleted when this limit is exceeded.">Max backups</label>
+                <input id="cfg_max" type="number" min="1" max="100" value="{{ game.max_backups }}">
+            </div>
+            <div class="field">
+                <label title="Seconds to wait after detecting a file change before copying. Allows the game to finish writing. 0 = immediate.">Settle delay (seconds)</label>
+                <input id="cfg_settle" type="number" min="0" max="120" value="{{ game.settle_delay }}">
+            </div>
+        </div>
+        <div class="settings-footer">
+            <button class="btn btn-primary" onclick="saveGameConfig()">Save</button>
+            <span class="settings-msg" id="cfg_msg"></span>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <strong>Boomerang Save System</strong> &middot; by JaVec-Works<br>
+    <a href="https://github.com/JaVec-Works/Boomerang">github.com/JaVec-Works/Boomerang</a>
+    &middot; AI-assisted by Brave
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const backupData = {{ backups_json | tojson }};
+const GAME_IDX = {{ game_idx }};
+const GAME_NAME = {{ game.name | tojson }};
+
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+async function backup(i) {
+    toast('Backing up...');
+    await fetch('/api/backup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_idx: GAME_IDX, save_idx: i })
+    });
+    setTimeout(() => location.reload(), 2000);
+}   
+
+async function restore(filename, target) {
+    const msg = `Restore "${filename}"?\n\nThis will overwrite your current save.\nContinue?`;
+    if (!confirm(msg)) return;
+    await fetch('/api/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, target, game_name: GAME_NAME })
+    });
+    toast('Restored.');
+    setTimeout(() => location.reload(), 1500);
+}
+
+async function restoreLatest(target) {
+    const name = target.split('\\').pop();
+    const msg = `Restore the latest backup of "${name}"?\n\nThis will overwrite your current save.\nContinue?`;
+    if (!confirm(msg)) return;
+    const files = backupData[target];
+    if (!files || files.length === 0) { toast('No backup found.'); return; }
+    const latest = files[files.length - 1].name;
+    await fetch('/api/restore', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename: latest, target, game_name: GAME_NAME })
+    });
+    toast('Latest backup restored.');
+    setTimeout(() => location.reload(), 1500);
+}
+
+async function deleteBackup(filename) {
+    if (!confirm(`Delete "${filename}"?\nThis cannot be undone.`)) return;
+    await fetch('/api/delete_backup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ filename, game_name: GAME_NAME })
+    });
+    toast('Deleted.');
+    setTimeout(() => location.reload(), 1000);
+}
+
+function showAddForm() {
+    document.getElementById('add_form').style.display = 'block';
+    document.getElementById('new_path').focus();
+}
+function hideAddForm() {
+    document.getElementById('add_form').style.display = 'none';
+    document.getElementById('new_path').value = '';
+}
+
+async function addSave() {
+    const path = document.getElementById('new_path').value.trim();
+    if (!path) return;
+    const r = await fetch('/api/add_save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_idx: GAME_IDX, path })
+    });
+    if (r.ok) {
+        toast('Save file added.');
+        setTimeout(() => location.reload(), 1000);
+    } else {
+        const d = await r.json();
+        toast(d.error || 'Error.');
+    }
+}
+
+async function removeSave(path) {
+    const name = path.split('\\').pop();
+    if (!confirm(`Stop watching "${name}"?\nIts backups will appear as "Orphaned" and can be deleted.`)) return;
+    await fetch('/api/remove_save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ game_idx: GAME_IDX, path })
+    });
+    toast('Removed.');
+    setTimeout(() => location.reload(), 1000);
+}
+
+async function saveGameConfig() {
+    const body = {
+        game_idx: GAME_IDX,
+        max_backups: parseInt(document.getElementById('cfg_max').value),
+        settle_delay: parseInt(document.getElementById('cfg_settle').value)
+    };
+    const r = await fetch('/api/game_config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const msg = document.getElementById('cfg_msg');
+    if (r.ok) {
+        msg.textContent = 'Saved.';
+        toast('Settings saved.');
+    } else {
+        msg.textContent = 'Error saving.';
+        msg.style.color = '#fca5a5';
+    }
+}
+</script>
+</body>
+</html>   

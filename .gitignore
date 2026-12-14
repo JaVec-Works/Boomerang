@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtual environment
+.venv/
+
+# Config (contains your paths)
+config.json
+
+# Backups
+VotV/
+Boomerang/
+*.sav
+*.dat
+*.bin
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Logs
+backup.log

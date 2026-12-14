@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Boomerang — Games</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f1117;
+            color: #e2e8f0;
+            min-height: 100vh;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+        .container { max-width: 800px; margin: 0 auto; width: 100%; flex: 1; }
+
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        .header h1 { font-size: 1.4rem; font-weight: 600; }
+        .header .tagline { font-size: 0.8rem; color: #475569; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.4rem 1rem;
+            border-radius: 999px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .status-pill.on { background: #064e3b; color: #6ee7b7; }
+        .status-pill.off { background: #1e293b; color: #64748b; }
+        .status-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+        .status-pill.on .status-dot { animation: pulse 2s infinite; }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .card {
+            background: #1a1f2e;
+            border: 1px solid #2a3040;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .card h2 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 1rem;
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .card-header h2 { margin: 0; }
+
+        .game-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem 0;
+            border-bottom: 1px solid #2a3040;
+        }
+        .game-row:last-child { border-bottom: none; }
+        .game-row.active-game {
+            background: #0f2a1f;
+            margin: 0 -1.5rem;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            border-bottom: none;
+        }
+        .game-info { flex: 1; min-width: 0; }
+        .game-name { font-weight: 600; font-size: 1rem; }
+        .game-meta { font-size: 0.8rem; color: #64748b; margin-top: 0.2rem; }
+        .game-status {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            margin-left: 0.5rem;
+        }
+        .game-status.running { background: #064e3b; color: #6ee7b7; }
+        .game-status.not-running { background: #1e293b; color: #475569; }
+        .game-status.manual { background: #1e3a5f; color: #60a5fa; }
+        .game-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-restore { background: #1e293b; color: #94a3b8; border: 1px solid #334155; }
+        .btn-restore:hover { background: #334155; color: #e2e8f0; }
+        .btn-view { background: #065f46; color: #6ee7b7; }
+        .btn-view:hover { background: #047857; }
+        .btn-remove { background: transparent; color: #64748b; border: 1px solid #334155; padding: 0.3rem 0.5rem; font-size: 1rem; line-height: 1; }
+        .btn-remove:hover { background: #7f1d1d; color: #fca5a5; border-color: #7f1d1d; }
+
+        .toggle {
+            position: relative;
+            width: 44px;
+            height: 24px;
+            background: #334155;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .toggle.on { background: #2563eb; }
+        .toggle .knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 20px;
+            height: 20px;
+            background: white;
+            border-radius: 50%;
+            transition: left 0.2s;
+        }
+        .toggle.on .knob { left: 22px; }
+        .toggle-label {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-left: 0.4rem;
+        }
+
+        .mode-row {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            margin-bottom: 1rem;
+            padding: 0.8rem 1rem;
+            background: #0f1117;
+            border-radius: 8px;
+            border: 1px solid #2a3040;
+        }
+        .mode-row .mode-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+        .mode-row .mode-desc {
+            font-size: 0.75rem;
+            color: #64748b;
+            margin-left: auto;
+        }
+
+        .add-form {
+            margin-bottom: 1rem;
+            padding: 0.8rem;
+            background: #0f1117;
+            border-radius: 8px;
+            border: 1px solid #2a3040;
+        }
+        .add-form input {
+            width: 100%;
+            padding: 0.5rem;
+            background: #1a1f2e;
+            border: 1px solid #2a3040;
+            border-radius: 6px;
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+        .add-form input:focus { outline: none; border-color: #2563eb; }
+        .add-form .form-actions { display: flex; gap: 0.5rem; }
+
+        .settings-grid { display: grid; gap: 1rem; }
+        .field label {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            margin-bottom: 0.3rem;
+            cursor: help;
+        }
+        .field input {
+            width: 100%;
+            padding: 0.6rem 0.8rem;
+            background: #0f1117;
+            border: 1px solid #2a3040;
+            border-radius: 8px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            font-family: monospace;
+        }
+        .field input:focus { outline: none; border-color: #2563eb; }
+        .field input:disabled { opacity: 0.4; }
+        .settings-footer {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        .settings-msg { font-size: 0.8rem; color: #6ee7b7; }
+
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+        .toast.show { opacity: 1; }
+
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            font-size: 0.75rem;
+            color: #475569;
+            padding-bottom: 1rem;
+        }
+        footer a { color: #64748b; text-decoration: none; }
+        footer a:hover { color: #94a3b8; }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <div class="header">
+        <div>
+            <h1>Boomerang</h1>
+            <div class="tagline">sits idle, catches every save</div>
+        </div>
+        <span class="status-pill {{ 'on' if state.watching else 'off' }}" style="margin-left:auto;" title="File watcher is {{ 'active' if state.watching else 'stopped' }}">
+            <span class="status-dot"></span>
+            {{ 'Monitoring' if state.watching else 'Standby' }}
+        </span>
+    </div>
+
+    <!-- Games -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Games</h2>
+            <button class="btn btn-primary" onclick="showAddForm()" style="padding:0.3rem 0.7rem;">+ Add Game</button>
+        </div>
+
+        <div id="add_form" class="add-form" style="display:none;">
+            <input id="new_name" type="text" placeholder="Game name (e.g. VotV)">
+            <input id="new_exe" type="text" placeholder="Executable filename (e.g. VotV.exe)">
+            <div class="form-actions">
+                <button class="btn btn-primary" onclick="addGame()">Add</button>
+                <button class="btn btn-restore" onclick="hideAddForm()">Cancel</button>
+            </div>
+        </div>
+
+        {% for g in games %}
+        <div class="game-row {{ 'active-game' if g.active }}">
+            <div class="game-info">
+                <div class="game-name">
+                    {{ g.name }}
+                    {% if g.manual %}
+                    <span class="game-status manual">MANUAL</span>
+                    {% elif g.running %}
+                    <span class="game-status running">RUNNING</span>
+                    {% else %}
+                    <span class="game-status not-running">IDLE</span>
+                    {% endif %}
+                </div>
+                <div class="game-meta">
+                    {{ g.exe }} &middot; {{ g.save_count }} save file(s)
+                </div>
+            </div>
+            <div class="game-actions">
+                {% if not cfg.auto_detect %}
+                <div style="display:flex; align-items:center;" title="Select this game to watch (only one at a time)">
+                    <div class="toggle {{ 'on' if g.manual }}" onclick="toggleManual({{ loop.index0 }})">
+                        <div class="knob"></div>
+                    </div>
+                    <span class="toggle-label">Watch</span>
+                </div>
+                {% endif %}
+                <a href="/game/{{ loop.index0 }}" class="btn btn-view" title="View and manage save files for this game">Saves &rarr;</a>   
+                <button class="btn btn-remove" onclick="removeGame({{ loop.index0 }}, '{{ g.name }}')" title="Remove this game">&times;</button>
+            </div>
+        </div>
+        {% endfor %}
+
+        {% if games | length == 0 %}
+        <div style="color: #475569; font-size: 0.9rem; text-align: center; padding: 1rem;">
+            No games added yet. Click "+ Add Game" to get started.
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Global Settings -->
+    <div class="card">
+        <h2>Settings</h2>
+
+        <!-- Mode toggle -->
+        <div class="mode-row">
+            <div class="toggle {{ 'on' if cfg.auto_detect }}" onclick="toggleAutoDetect()" id="auto_detect_toggle" title="AUTO: detects running game via process name. MANUAL: you pick which game to watch using the toggles above.">
+                <div class="knob"></div>
+            </div>
+            <span class="mode-label">{{ 'Auto-detect' if cfg.auto_detect else 'Manual' }}</span>
+            <span class="mode-desc">{{ 'Watches for running game process' if cfg.auto_detect else 'You select which game to watch' }}</span>
+        </div>
+
+        <div class="settings-grid">
+            <div class="field">
+                <label title="Where Boomerang stores all backup subfolders. Each game gets its own subfolder inside this directory.">Backup folder (tool home)</label>
+                <input id="cfg_backup_dir" value="{{ cfg.backup_dir }}">
+            </div>
+            <div class="field" {% if not cfg.auto_detect %}style="opacity:0.4;"{% endif %}>
+                <label title="How long (in seconds) to keep watching after the game process exits. 0 = stop immediately. Useful if the game crashes and restarts quickly.">Grace period (seconds)</label>
+                <input id="cfg_grace" type="number" min="0" max="999" value="{{ cfg.grace_period }}" {% if not cfg.auto_detect %}disabled{% endif %}>
+            </div>
+        </div>
+        <div class="settings-footer">
+            <button class="btn btn-primary" onclick="saveConfig()">Save Settings</button>
+            <span class="settings-msg" id="cfg_msg"></span>
+        </div>
+    </div>
+
+</div>
+
+<footer>
+    <strong>Boomerang Save System</strong> &middot; by JaVec-Works<br>
+    <a href="https://github.com/JaVec-Works/Boomerang">github.com/JaVec-Works/Boomerang</a>
+    &middot; AI-assisted by Brave
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+function toast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+function showAddForm() {
+    document.getElementById('add_form').style.display = 'block';
+    document.getElementById('new_name').focus();
+}
+function hideAddForm() {
+    document.getElementById('add_form').style.display = 'none';
+    document.getElementById('new_name').value = '';
+    document.getElementById('new_exe').value = '';
+}
+
+async function addGame() {
+    const name = document.getElementById('new_name').value.trim();
+    const exe = document.getElementById('new_exe').value.trim();
+    if (!name || !exe) { toast('Fill in both fields.'); return; }
+    const r = await fetch('/api/add_game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, exe })
+    });
+    if (r.ok) {
+        toast('Game added.');
+        setTimeout(() => location.reload(), 1000);
+    } else {
+        const d = await r.json();
+        toast(d.error || 'Error.');
+    }
+}
+
+async function removeGame(idx, name) {
+    if (!confirm(`Remove "${name}"?\nIts save files and backups will become orphaned.`)) return;
+    await fetch('/api/remove_game', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idx })
+    });
+    toast('Removed.');
+    setTimeout(() => location.reload(), 1000);
+}
+
+async function toggleManual(idx) {
+    await fetch('/api/toggle_manual', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idx })
+    });
+    setTimeout(() => location.reload(), 500);
+}
+
+async function toggleAutoDetect() {
+    const toggle = document.getElementById('auto_detect_toggle');
+    const turningOn = !toggle.classList.contains('on');
+    await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ auto_detect: turningOn })
+    });
+    toast(turningOn ? 'Auto-detect ON.' : 'Manual mode.');
+    setTimeout(() => location.reload(), 500);
+}
+
+async function saveConfig() {
+    const body = {
+        backup_dir: document.getElementById('cfg_backup_dir').value,
+        grace_period: parseInt(document.getElementById('cfg_grace').value) || 0
+    };
+    const r = await fetch('/api/config', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+    const msg = document.getElementById('cfg_msg');
+    if (r.ok) {
+        msg.textContent = 'Saved.';
+        toast('Settings saved.');
+    } else {
+        msg.textContent = 'Error saving.';
+        msg.style.color = '#fca5a5';
+    }
+}
+</script>
+</body>
+</html>   
